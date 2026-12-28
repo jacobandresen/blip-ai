@@ -1,0 +1,290 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>blip-ai: thinking for small games</title>
+<meta name="description" content="A small C library for opponents and players in games, from the C64 up.">
+<style>
+:root {
+  color-scheme: light dark;
+  --paper: light-dark(#fff, #15141b);
+  --ink: light-dark(#1b1a22, #ebe9f4);
+  --quiet: light-dark(#5d5a6b, #a5a1b8);
+  --line: light-dark(#e2e0ea, #312e3f);
+  --tint: light-dark(#f6f5fb, #1e1c28);
+  --accent: light-dark(#4a3aa7, #a99bff);
+  --mono: ui-monospace, "SF Mono", Menlo, Consolas, "DejaVu Sans Mono", monospace;
+}
+
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; scroll-padding-top: 1.5rem; }
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font: 1.0625rem/1.6 system-ui, sans-serif;
+}
+a { color: var(--accent); text-underline-offset: .15em; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+
+nav {
+  position: fixed;
+  inset: 0 auto 0 0;
+  width: 15rem;
+  padding: 2.5rem 1.5rem;
+  border-right: 1px solid var(--line);
+  overflow-y: auto;
+}
+nav strong { display: block; margin-bottom: 1.25rem; font-size: 1.25rem; letter-spacing: -.01em; }
+nav a { display: block; padding: .3rem 0; color: var(--ink); text-decoration: none; }
+nav a:hover { color: var(--accent); }
+nav hr { margin: .9rem 0; border: 0; border-top: 1px solid var(--line); }
+
+main { max-width: 46rem; margin-left: 15rem; padding: 2.5rem 2rem 6rem 4rem; box-sizing: content-box; }
+section { padding-top: 4rem; }
+h1 { margin: 0 0 1rem; font-size: 2.6rem; line-height: 1.1; letter-spacing: -.03em; text-wrap: balance; }
+h2 { margin: 0 0 .5rem; font-size: 1.8rem; line-height: 1.2; letter-spacing: -.02em; }
+h3 { margin: 2.25rem 0 .5rem; font-size: 1.0625rem; }
+p, ul { margin: 0 0 1rem; }
+ul { padding-left: 1.2rem; }
+li { margin-bottom: .4rem; }
+.lead { font-size: 1.25rem; line-height: 1.5; color: var(--quiet); text-wrap: pretty; }
+
+code { font: .9em var(--mono); white-space: nowrap; }
+pre {
+  margin: 0 0 1rem;
+  padding: 1rem 1.15rem;
+  overflow-x: auto;
+  background: var(--tint);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  font: .84rem/1.55 var(--mono);
+  tab-size: 2;
+}
+pre i { color: var(--quiet); font-style: normal; }
+
+.scroll { overflow-x: auto; margin-bottom: 1rem; }
+table { width: 100%; border-collapse: collapse; font-size: .97rem; }
+th, td { padding: .55rem 1rem .55rem 0; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+th { font-weight: 600; }
+
+details { margin-bottom: 1rem; }
+.promises { padding: 0; list-style: none; }
+.promises li::before { content: "✓"; margin-right: .6rem; color: var(--accent); font-weight: 700; }
+.promises .broken::before { content: "✗"; color: light-dark(#b3261e, #ff8a80); }
+summary { margin: 0 0 .75rem; font-weight: 600; cursor: pointer; }
+
+@media (max-width: 60rem) {
+  nav { position: static; width: auto; padding: 1.25rem; border: 0; border-bottom: 1px solid var(--line); display: flex; flex-wrap: wrap; gap: 0 1.1rem; }
+  nav strong { width: 100%; margin-bottom: .4rem; }
+  nav hr { display: none; }
+  main { margin: 0 auto; padding: 2rem 1.25rem 4rem; box-sizing: border-box; }
+  h1 { font-size: 2.1rem; }
+}
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+</style>
+
+<nav aria-label="Chapters">
+<strong>blip-ai</strong>
+<a href="#start">Start here</a>
+<a href="#dice">Dice</a>
+<a href="#map">Finding the way</a>
+<a href="#plan">Planning ahead</a>
+<a href="#learn">Learning from you</a>
+<a href="#tune">Tuning a game</a>
+<hr>
+<a href="#game">Into your game</a>
+<a href="#sure">How it is tested</a>
+<a href="https://github.com/jacobandresen/blip-ai">Source</a>
+</nav>
+
+<main>
+<section id="start" style="padding-top: 0">
+<h1>Thinking for small games</h1>
+<p class="lead">blip-ai is a small C library for the opponents in a game, and for players that try a game out.</p>
+<p>All of it runs on a Commodore 64: no floating point, no memory of its own, and the same answers on every machine. What each part promises is tested on this page as you open it, by the library itself as WebAssembly.</p>
+<div class="scroll"><table>
+<tr><th scope="col">You want</th><th scope="col">Use</th></tr>
+<tr><td>luck that can be repeated</td><td><a href="#dice"><code>ai_dice</code></a></td></tr>
+<tr><td>monsters that find you, or run from you</td><td><a href="#map"><code>ai_map</code></a></td></tr>
+<tr><td>someone who can play the game</td><td><a href="#plan"><code>ai_plan</code></a></td></tr>
+<tr><td>an opponent who gets to know you</td><td><a href="#learn"><code>ai_learn</code>, <code>ai_pick</code></a></td></tr>
+<tr><td>the right speed, number or strength for something</td><td><a href="#tune"><code>ai_tune</code></a></td></tr>
+</table></div>
+</section>
+
+<section id="dice">
+<h2>Dice</h2>
+<p class="lead">Chance that can be played again: the same seed gives the same throws, on every machine.</p>
+<p>A game where luck can be repeated is a game that can be tested, replayed, and played by two people on two machines that only tell each other which buttons were pressed. Keep a seed for each purpose: one for the enemies and one for the stars behind them, and no star will ever change a fight.</p>
+<p>Inside, 16 bits are shifted over themselves three times. That walks through all 65,535 numbers but 0 before it repeats. It is quick and fair enough for a game, and no good for secrets.</p>
+<h3>Interface</h3>
+<pre data-code="src/ai.h # dice"></pre>
+<h3>What it promises</h3>
+<ul class="promises"></ul>
+<details><summary>The tests</summary>
+<pre data-code="test/test.c # dice"></pre>
+</details>
+<div class="scroll"><table>
+<tr><th scope="row">Memory</th><td>2 bytes a seed</td></tr>
+<tr><th scope="row">On a C64</th><td>700 cycles a throw</td></tr>
+</table></div>
+<h3>Read more</h3>
+<ul>
+<li><a href="https://www.jstatsoft.org/article/view/v008i14">Marsaglia: Xorshift RNGs</a> (2003), the paper that introduced the method.</li>
+<li><a href="http://www.retroprogramming.com/2017/07/xorshift-pseudorandom-numbers-in-z80.html">Metcalf: 16-bit xorshift in Z80 assembly</a>, on finding shifts that work in 16 bits.</li>
+</ul>
+</section>
+
+<section id="map">
+<h2>Finding the way</h2>
+<p class="lead">One map of distances serves any number of hunters. Each looks only at the cells beside it.</p>
+<p>The map is worked out from the goal outward: its neighbours are one step away, theirs are two, and so on round every wall. After that a hunter steps to any neighbour with a smaller number, and is always on a shortest way. Someone who flees steps to a larger one.</p>
+<p>Search from the goal when many are after the same thing; the cost is one search, however many hunters there are. A slow machine need not do it at once: <code>ai_map_flood</code> does as many cells as it is told and goes on from there next time.</p>
+<p>Someone who flees and only looks one step ahead runs into corners. That is a weakness, and for a game often the right one.</p>
+<h3>Interface</h3>
+<pre data-code="src/ai.h # ways"></pre>
+<h3>What it promises</h3>
+<ul class="promises"></ul>
+<details><summary>The tests</summary>
+<pre data-code="test/test.c # ways"></pre>
+</details>
+<div class="scroll"><table>
+<tr><th scope="row">Memory</th><td>4 bytes a cell</td></tr>
+<tr><th scope="row">On a C64</th><td>640 cycles a cell for the map, 2,200 a look for each hunter</td></tr>
+</table></div>
+<h3>Read more</h3>
+<ul>
+<li><a href="https://jeffe.cs.illinois.edu/teaching/algorithms/">Erickson: Algorithms</a>, a free textbook. Chapter 8, “Unweighted Graphs: Breadth-First Search”, proves that the numbers are right.</li>
+<li><a href="https://www.redblobgames.com/pathfinding/tower-defense/">Red Blob Games: Flow field pathfinding</a>, the same idea with diagrams to play with.</li>
+<li><a href="https://www.redblobgames.com/pathfinding/a-star/introduction.html">Red Blob Games: Introduction to A*</a>, for one hunter on a large map, or ground that is slow to cross.</li>
+</ul>
+</section>
+
+<section id="plan">
+<h2>Planning ahead</h2>
+<p class="lead">A player for any game that can be tried out. It is told nothing about the rules.</p>
+<p>You give the planner one function: play these moves on a copy of the game and say what they were worth. It keeps a plan, changes a stretch of it, and keeps the change if that is worth more. After some tries it makes the first move, and the rest of the plan is where it starts next time.</p>
+<p>How well it plays is three numbers. More <code>tries</code> make it cleverer, a longer <code>length</code> makes it see trouble sooner, and what <code>worth</code> counts gives it its character: let a lost life weigh little and it turns reckless. Fewer tries make an easier opponent that still plays like the hard one.</p>
+<h3>Interface</h3>
+<pre data-code="src/ai.h # plans"></pre>
+<h3>What it promises</h3>
+<ul class="promises"></ul>
+<details><summary>The tests</summary>
+<pre data-code="test/test.c # plans"></pre>
+</details>
+<div class="scroll"><table>
+<tr><th scope="row">Memory</th><td>36 bytes, and what a copy of the game takes</td></tr>
+<tr><th scope="row">On a C64</th><td>6,400 cycles a try of ten moves, and the game’s own time. Good for a turn, or for games whose rules are cheap</td></tr>
+</table></div>
+<h3>Read more</h3>
+<ul>
+<li><a href="https://people.cs.gmu.edu/~sean/book/metaheuristics/">Luke: Essentials of Metaheuristics</a>, a free textbook. Sections 2.1 to 2.3 build up to this kind of search, step by step.</li>
+<li><a href="https://gameaibook.org/">Yannakakis &amp; Togelius: Artificial Intelligence and Games</a>, a textbook with a free PDF, on how computers play games.</li>
+<li><a href="https://arxiv.org/abs/2003.12331">Gaina et al.: Rolling Horizon Evolutionary Algorithms for General Video Game Playing</a> (2020), the method and what improves it.</li>
+<li><a href="https://arxiv.org/abs/1704.07075">Gaina et al.: Analysis of Vanilla Rolling Horizon Evolution Parameters</a> (2017), on how many tries and how far ahead.</li>
+</ul>
+</section>
+
+<section id="learn">
+<h2>Learning from you</h2>
+<p class="lead">An opponent that finds out what works on you, with one byte for each thing it can do.</p>
+<p>Each choice has a number for what it seems to be worth. After trying one, the number moves an eighth of the way to what it brought, so old news fades and the opponent follows when you change. It picks the best, and now and then any: without that curiosity it would never notice that something works again.</p>
+<p>Use it where a player has habits. It answers <em>which</em> of a few things to do. It does not know <em>when</em>: if the right choice depends on what is happening, keep a set of bytes for each situation.</p>
+<h3>Interface</h3>
+<pre data-code="src/ai.h # learning"></pre>
+<h3>What it promises</h3>
+<ul class="promises"></ul>
+<details><summary>The tests</summary>
+<pre data-code="test/test.c # learning"></pre>
+</details>
+<div class="scroll"><table>
+<tr><th scope="row">Memory</th><td>1 byte a choice</td></tr>
+<tr><th scope="row">On a C64</th><td>1,900 cycles to pick among four and learn</td></tr>
+</table></div>
+<h3>Read more</h3>
+<ul>
+<li><a href="http://incompleteideas.net/book/the-book-2nd.html">Sutton &amp; Barto: Reinforcement Learning</a>, the free standard textbook. Chapter 2 is about exactly this; section 2.5 is the moving eighth.</li>
+<li><a href="https://tor-lattimore.com/downloads/book/book.pdf">Lattimore &amp; Szepesvári: Bandit Algorithms</a>, a free textbook on the mathematics of choosing and finding out.</li>
+</ul>
+</section>
+
+<section id="tune">
+<h2>Tuning a game</h2>
+<p class="lead">Finds good numbers for a game by playing it, when one game says little and each takes time.</p>
+<p>How fast should the ghosts be, and how many? You could try all pairs many times over, because luck makes each game say little. The tuner instead remembers how every value did, and every <em>pair</em> of values, so one game teaches it something about all settings that share a part with it. It plays next with what promises most: a good score so far, or too few games to know.</p>
+<p>Pairs matter because numbers work together: fast ghosts are fine when they are few. <code>curious</code> is the number to try first. Too low, and it settles on the first good thing it meets.</p>
+<h3>Interface</h3>
+<pre data-code="src/ai.h # tuning"></pre>
+<h3>What it promises</h3>
+<ul class="promises"></ul>
+<details><summary>The tests</summary>
+<pre data-code="test/test.c # tuning"></pre>
+</details>
+<div class="scroll"><table>
+<tr><th scope="row">Memory</th><td>6 bytes for each value and each pair of values</td></tr>
+<tr><th scope="row">On a C64</th><td>1.4 seconds between games with three numbers</td></tr>
+<tr><th scope="row">How sure</th><td>With 400 settings and as much luck as skill, it found the best one 237 times in 300 after 100 games, 297 after 200, and 300 after 400</td></tr>
+</table></div>
+<h3>Read more</h3>
+<ul>
+<li><a href="https://arxiv.org/abs/1802.05991">Lucas, Liu &amp; Perez-Liebana: The N-Tuple Bandit Evolutionary Algorithm</a> (2018), the method.</li>
+<li><a href="https://tor-lattimore.com/downloads/book/book.pdf">Lattimore &amp; Szepesvári: Bandit Algorithms</a>, chapter 7, on giving what is seldom tried the benefit of the doubt.</li>
+<li><a href="http://incompleteideas.net/book/the-book-2nd.html">Sutton &amp; Barto: Reinforcement Learning</a>, section 2.7, the same in four pages.</li>
+</ul>
+</section>
+
+<section id="game">
+<h2>Into your game</h2>
+<p class="lead">Take a release: a folder of C with nothing to install. Every game has the same files, unaltered.</p>
+<pre>git archive v1.0.0:src | tar -xm -C mygame/ai   <i>in a checkout of blip-ai</i></pre>
+<p>Compile the parts you call; every part but <code>map</code> wants <code>dice</code>. To change something, change it here and take the next release. A game has it unaltered when git gives both folders the same name:</p>
+<pre>git rev-parse v1.0.0:src         <i>in blip-ai</i>
+git rev-parse HEAD:ai            <i>in the game, for its folder</i></pre>
+<h3>On the C64, with cc65</h3>
+<pre>cl65 -t c64 -Oirs -Cl -o mygame.prg main.c ai/ai_map.c</pre>
+<p>Spread the work: flood a few cells of a map each frame, and let one hunter look at a time. <code>-Cl</code> makes local variables static, which is safe here, since nothing in the library calls itself.</p>
+<h3>Anywhere else</h3>
+<p>The files are plain C99 and need no library, so any C compiler takes them, and any language that can call C. For a web page, clang builds them with <code>--target=wasm32 -nostdlib</code>, as it does for this one.</p>
+</section>
+
+<section id="sure">
+<h2>How it is tested</h2>
+<p class="lead">The tests are the shortest description of what each part promises. Each test’s name is a promise.</p>
+<ul>
+<li>They must reach every line and every branch.</li>
+<li>They run again on an emulated C64, which must throw the same dice and make the same choices.</li>
+<li>They ran a third time when you opened this page: <span id="ran">not yet</span>.</li>
+</ul>
+<pre>make    <i>all of it, with clang, cc65 and VICE</i></pre>
+</section>
+</main>
+<script type="module">
+// Shows the code itself: of a file, the part under the heading comment that begins so.
+for (const pre of document.querySelectorAll('[data-code]')) {
+  const [file, part] = pre.dataset.code.split(' # '), text = await (await fetch(file)).text();
+  const found = text.split(/^\/\* ── /m).find((said) => said.startsWith(part));
+  pre.textContent = found.slice(found.indexOf('*/') + 2).replace(/#endif\s*$/, '').trim();
+  pre.innerHTML = pre.innerHTML.replace(/\/\*[^]*?\*\//g, '<i>$&</i>');
+}
+
+// Runs the tests: each says its promise when it is done, after any line that is not so.
+const said = [], bytes = await (await fetch('test/test.wasm')).arrayBuffer();
+const { instance: { exports } } = await WebAssembly.instantiate(bytes, { env: { puts(at) {
+  const from = new Uint8Array(exports.memory.buffer, at);
+  said.push(new TextDecoder().decode(from.slice(0, from.indexOf(0))));
+} } });
+const start = performance.now(), faults = exports.promises();
+document.querySelector('#ran').textContent = (faults ? 'something is not so' : 'all is so') + ', in ' + Math.ceil(performance.now() - start) + ' ms';
+for (const list of document.querySelectorAll('.promises')) {
+  const tests = list.parentElement.querySelector('details').textContent;
+  said.forEach((name, i) => {
+    if (!tests.includes(name + '(void)')) return;
+    const item = document.createElement('li');
+    item.textContent = name[0].toUpperCase() + name.slice(1).replaceAll('_', ' ');
+    item.classList.toggle('broken', !!said[i - 1]?.startsWith('not so'));
+    list.append(item);
+  });
+}
+</script>
+</html>

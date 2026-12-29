@@ -58,7 +58,7 @@ pre {
   background: var(--tint);
   border: 1px solid var(--line);
   border-radius: 6px;
-  font: .84rem/1.55 var(--mono);
+  font: .8rem/1.55 var(--mono);
   tab-size: 2;
 }
 pre i { color: var(--quiet); font-style: normal; }
@@ -89,8 +89,10 @@ summary { margin: 0 0 .75rem; font-weight: 600; cursor: pointer; }
 <a href="#start">Start here</a>
 <a href="#dice">Dice</a>
 <a href="#map">Finding the way</a>
+<a href="#aim">Taking aim</a>
+<a href="#steer">Steering clear</a>
 <a href="#plan">Planning ahead</a>
-<a href="#learn">Learning from you</a>
+<a href="#learn">Choosing and learning</a>
 <a href="#tune">Tuning a game</a>
 <hr>
 <a href="#game">Into your game</a>
@@ -107,8 +109,11 @@ summary { margin: 0 0 .75rem; font-weight: 600; cursor: pointer; }
 <tr><th scope="col">You want</th><th scope="col">Use</th></tr>
 <tr><td>luck that can be repeated</td><td><a href="#dice"><code>ai_dice</code></a></td></tr>
 <tr><td>monsters that find you, or run from you</td><td><a href="#map"><code>ai_map</code></a></td></tr>
+<tr><td>something that shoots at you</td><td><a href="#aim"><code>ai_way</code></a></td></tr>
+<tr><td>a driver who gets round what is in the way</td><td><a href="#steer"><code>ai_steer</code></a></td></tr>
 <tr><td>someone who can play the game</td><td><a href="#plan"><code>ai_plan</code></a></td></tr>
-<tr><td>an opponent who gets to know you</td><td><a href="#learn"><code>ai_learn</code>, <code>ai_pick</code></a></td></tr>
+<tr><td>an opponent with a style of its own</td><td><a href="#learn"><code>ai_draw</code></a></td></tr>
+<tr><td>an opponent who gets to know you</td><td><a href="#learn"><code>ai_notice</code>, <code>ai_learn</code>, <code>ai_pick</code></a></td></tr>
 <tr><td>the right speed, number or strength for something</td><td><a href="#tune"><code>ai_tune</code></a></td></tr>
 </table></div>
 </section>
@@ -124,6 +129,9 @@ summary { margin: 0 0 .75rem; font-weight: 600; cursor: pointer; }
 <ul class="promises"></ul>
 <details><summary>The tests</summary>
 <pre data-code="test/test.c # dice"></pre>
+</details>
+<details><summary>How it works, line by line</summary>
+<pre data-code="src/ai_dice.c"></pre>
 </details>
 <div class="scroll"><table>
 <tr><th scope="row">Memory</th><td>2 bytes a seed</td></tr>
@@ -149,6 +157,9 @@ summary { margin: 0 0 .75rem; font-weight: 600; cursor: pointer; }
 <details><summary>The tests</summary>
 <pre data-code="test/test.c # ways"></pre>
 </details>
+<details><summary>How it works, line by line</summary>
+<pre data-code="src/ai_map.c"></pre>
+</details>
 <div class="scroll"><table>
 <tr><th scope="row">Memory</th><td>4 bytes a cell</td></tr>
 <tr><th scope="row">On a C64</th><td>640 cycles a cell for the map, 2,200 a look for each hunter</td></tr>
@@ -161,17 +172,74 @@ summary { margin: 0 0 .75rem; font-weight: 600; cursor: pointer; }
 </ul>
 </section>
 
+<section id="aim">
+<h2>Taking aim</h2>
+<p class="lead">Ways as one byte: a turn is 256, so going round needs no care at all.</p>
+<p>A way is 0 to the right, 64 down, 128 to the left and 192 up. Add to it and it wraps by itself: 250 and 10 is 4. <code>ai_way</code> gives the way to something, from how far to the right and how far down it is.</p>
+<p>Whoever aims perfectly is no fun. Add a few steps of chance to the way, or let it aim at where you were a moment ago, and the player has something to use.</p>
+<h3>Interface</h3>
+<pre data-code="src/ai.h # aiming"></pre>
+<h3>What it promises</h3>
+<ul class="promises"></ul>
+<details><summary>The tests</summary>
+<pre data-code="test/test.c # aiming"></pre>
+</details>
+<details><summary>How it works, line by line</summary>
+<pre data-code="src/ai_way.c"></pre>
+</details>
+<div class="scroll"><table>
+<tr><th scope="row">Memory</th><td>33 bytes for the table</td></tr>
+<tr><th scope="row">On a C64</th><td>1,500 to 1,800 cycles</td></tr>
+<tr><th scope="row">How close</th><td>At most 1 of 256 off</td></tr>
+</table></div>
+<h3>Read more</h3>
+<ul>
+<li><a href="https://www.red3d.com/cwr/steer/">Reynolds: Steering Behaviors For Autonomous Characters</a> (1999). Seek, pursuit and evasion, with moving pictures of each.</li>
+<li><a href="https://natureofcode.com/autonomous-agents/">Shiffman: The Nature of Code</a>, a free textbook. Chapter 5 builds the same from the ground up.</li>
+</ul>
+</section>
+
+<section id="steer">
+<h2>Steering clear</h2>
+<p class="lead">Of a few ways side by side, take the one nearest to where you want to go that is clear.</p>
+<p>An opponent who heads for its goal and dodges what comes up is pulled two ways, and ends up going between them, into the wall. Here the two do not mix. You give one function: how far is this way clear? It looks where it wants to go first, then further and further to both sides, and takes the first way that is clear enough.</p>
+<p>How far it looks and how many ways it weighs is how good it is. A short look makes a beginner, who gets into corners a better one never enters. When no way is clear enough it takes the clearest, so it goes down fighting.</p>
+<h3>Interface</h3>
+<pre data-code="src/ai.h # steering"></pre>
+<h3>What it promises</h3>
+<ul class="promises"></ul>
+<details><summary>The tests</summary>
+<pre data-code="test/test.c # steering"></pre>
+</details>
+<details><summary>How it works, line by line</summary>
+<pre data-code="src/ai_steer.c"></pre>
+</details>
+<div class="scroll"><table>
+<tr><th scope="row">Memory</th><td>None</td></tr>
+<tr><th scope="row">On a C64</th><td>1,000 cycles when the way it wants is clear, 3,800 when it looks at five. Looking is dearer: a game that looked at five each time ran at 33 frames a second, and at 50 with only the looks it needs</td></tr>
+</table></div>
+<h3>Read more</h3>
+<ul>
+<li><a href="https://www.gameaipro.com/GameAIPro2/GameAIPro2_Chapter18_Context_Steering_Behavior-Driven_Steering_at_the_Macro_Scale.pdf">Fray: Context Steering</a>, Game AI Pro 2, chapter 18 (free PDF). Why adding up wishes goes wrong, and this instead.</li>
+<li><a href="https://www.cs.utexas.edu/~pstone/Courses/393Rfall11/readings/Borenstein-tra-91.pdf">Borenstein &amp; Koren: The Vector Field Histogram</a> (1991), the same idea in robots that drive among furniture.</li>
+</ul>
+</section>
+
 <section id="plan">
 <h2>Planning ahead</h2>
 <p class="lead">A player for any game that can be tried out. It is told nothing about the rules.</p>
 <p>You give the planner one function: play these moves on a copy of the game and say what they were worth. It keeps a plan, changes a stretch of it, and keeps the change if that is worth more. After some tries it makes the first move, and the rest of the plan is where it starts next time.</p>
 <p>How well it plays is three numbers. More <code>tries</code> make it cleverer, a longer <code>length</code> makes it see trouble sooner, and what <code>worth</code> counts gives it its character: let a lost life weigh little and it turns reckless. Fewer tries make an easier opponent that still plays like the hard one.</p>
+<p>It does whatever costs nothing. With a bag of thirty newspapers to deliver it throws them at every garden on the way, because no plan that short sees the bag run out. So let <code>worth</code> take off a trifle for each press of a button, less than anything in the game is worth: that alone delivered half as much again.</p>
 <h3>Interface</h3>
 <pre data-code="src/ai.h # plans"></pre>
 <h3>What it promises</h3>
 <ul class="promises"></ul>
 <details><summary>The tests</summary>
 <pre data-code="test/test.c # plans"></pre>
+</details>
+<details><summary>How it works, line by line</summary>
+<pre data-code="src/ai_plan.c"></pre>
 </details>
 <div class="scroll"><table>
 <tr><th scope="row">Memory</th><td>36 bytes, and what a copy of the game takes</td></tr>
@@ -187,9 +255,11 @@ summary { margin: 0 0 .75rem; font-weight: 600; cursor: pointer; }
 </section>
 
 <section id="learn">
-<h2>Learning from you</h2>
-<p class="lead">An opponent that finds out what works on you, with one byte for each thing it can do.</p>
-<p>Each choice has a number for what it seems to be worth. After trying one, the number moves an eighth of the way to what it brought, so old news fades and the opponent follows when you change. It picks the best, and now and then any: without that curiosity it would never notice that something works again.</p>
+<h2>Choosing and learning</h2>
+<p class="lead">An opponent with a style of its own, that finds out what works on you. One byte for each thing it can do.</p>
+<p>A style is a row of weights: this one kicks half the time and never throws. <code>ai_draw</code> picks by them. The luck comes from you, so a game that has its own random numbers keeps to them.</p>
+<p>To learn, each choice has a number for what it seems to be worth. After trying one, the number moves an eighth of the way to what it brought, so old news fades and the opponent follows when you change. It picks the best, and now and then any: without that curiosity it would never notice that something works again.</p>
+<p>It can also watch you. <code>ai_notice</code> keeps how often you did each thing lately, and an opponent who sees the same kick three times running can be ready for the fourth. That is fair: whoever varies is never read.</p>
 <p>Use it where a player has habits. It answers <em>which</em> of a few things to do. It does not know <em>when</em>: if the right choice depends on what is happening, keep a set of bytes for each situation.</p>
 <h3>Interface</h3>
 <pre data-code="src/ai.h # learning"></pre>
@@ -198,12 +268,18 @@ summary { margin: 0 0 .75rem; font-weight: 600; cursor: pointer; }
 <details><summary>The tests</summary>
 <pre data-code="test/test.c # learning"></pre>
 </details>
+<details><summary>How it works, line by line</summary>
+<pre data-code="src/ai_draw.c"></pre>
+<pre data-code="src/ai_learn.c"></pre>
+<pre data-code="src/ai_notice.c"></pre>
+</details>
 <div class="scroll"><table>
 <tr><th scope="row">Memory</th><td>1 byte a choice</td></tr>
-<tr><th scope="row">On a C64</th><td>1,900 cycles to pick among four and learn</td></tr>
+<tr><th scope="row">On a C64</th><td>1,900 cycles to pick among four and learn. Among nine: 1,700 to draw, 1,400 to notice</td></tr>
 </table></div>
 <h3>Read more</h3>
 <ul>
+<li><a href="http://www.gameaipro.com/GameAIPro/GameAIPro_Chapter09_An_Introduction_to_Utility_Theory.pdf">Graham: An Introduction to Utility Theory</a>, Game AI Pro, chapter 9 (free PDF), on weighing what to do and drawing by the weights.</li>
 <li><a href="http://incompleteideas.net/book/the-book-2nd.html">Sutton &amp; Barto: Reinforcement Learning</a>, the free standard textbook. Chapter 2 is about exactly this; section 2.5 is the moving eighth.</li>
 <li><a href="https://tor-lattimore.com/downloads/book/book.pdf">Lattimore &amp; Szepesvári: Bandit Algorithms</a>, a free textbook on the mathematics of choosing and finding out.</li>
 </ul>
@@ -221,6 +297,9 @@ summary { margin: 0 0 .75rem; font-weight: 600; cursor: pointer; }
 <details><summary>The tests</summary>
 <pre data-code="test/test.c # tuning"></pre>
 </details>
+<details><summary>How it works, line by line</summary>
+<pre data-code="src/ai_tune.c"></pre>
+</details>
 <div class="scroll"><table>
 <tr><th scope="row">Memory</th><td>6 bytes for each value and each pair of values</td></tr>
 <tr><th scope="row">On a C64</th><td>1.4 seconds between games with three numbers</td></tr>
@@ -237,13 +316,13 @@ summary { margin: 0 0 .75rem; font-weight: 600; cursor: pointer; }
 <section id="game">
 <h2>Into your game</h2>
 <p class="lead">Take a release: a folder of C with nothing to install. Every game has the same files, unaltered.</p>
-<pre>git archive v1.0.0:src | tar -xm -C mygame/ai   <i>in a checkout of blip-ai</i></pre>
-<p>Compile the parts you call; every part but <code>map</code> wants <code>dice</code>. To change something, change it here and take the next release. A game has it unaltered when git gives both folders the same name:</p>
-<pre>git rev-parse v1.0.0:src         <i>in blip-ai</i>
+<pre>git archive v1.1.0:src | tar -xm -C mygame/ai   <i>in a checkout of blip-ai</i></pre>
+<p>Compile the parts you call; <code>plan</code>, <code>learn</code> and <code>tune</code> want <code>dice</code>. To change something, change it here and take the next release. A game has it unaltered when git gives both folders the same name:</p>
+<pre>git rev-parse v1.1.0:src         <i>in blip-ai</i>
 git rev-parse HEAD:ai            <i>in the game, for its folder</i></pre>
 <h3>On the C64, with cc65</h3>
 <pre>cl65 -t c64 -Oirs -Cl -o mygame.prg main.c ai/ai_map.c</pre>
-<p>Spread the work: flood a few cells of a map each frame, and let one hunter look at a time. <code>-Cl</code> makes local variables static, which is safe here, since nothing in the library calls itself.</p>
+<p>Spread the work: flood a few cells of a map each frame, and let one hunter look at a time. <code>-Cl</code> makes local variables static, which is safe here, since nothing in the library calls itself. It does mean that an interrupt must not call what the game may be in the middle of.</p>
 <h3>Anywhere else</h3>
 <p>The files are plain C99 and need no library, so any C compiler takes them, and any language that can call C. For a web page, clang builds them with <code>--target=wasm32 -nostdlib</code>, as it does for this one.</p>
 </section>
@@ -260,11 +339,11 @@ git rev-parse HEAD:ai            <i>in the game, for its folder</i></pre>
 </section>
 </main>
 <script type="module">
-// Shows the code itself: of a file, the part under the heading comment that begins so.
+// Shows the code itself: a whole file, or the part under the heading comment that begins so.
 for (const pre of document.querySelectorAll('[data-code]')) {
   const [file, part] = pre.dataset.code.split(' # '), text = await (await fetch(file)).text();
-  const found = text.split(/^\/\* ── /m).find((said) => said.startsWith(part));
-  pre.textContent = found.slice(found.indexOf('*/') + 2).replace(/#endif\s*$/, '').trim();
+  const found = part && text.split(/^\/\* ── /m).find((said) => said.startsWith(part));
+  pre.textContent = (part ? found.slice(found.indexOf('*/') + 2).replace(/#endif\s*$/, '') : text).trim();
   pre.innerHTML = pre.innerHTML.replace(/\/\*[^]*?\*\//g, '<i>$&</i>');
 }
 
@@ -277,7 +356,7 @@ const { instance: { exports } } = await WebAssembly.instantiate(bytes, { env: { 
 const start = performance.now(), faults = exports.promises();
 document.querySelector('#ran').textContent = (faults ? 'something is not so' : 'all is so') + ', in ' + Math.ceil(performance.now() - start) + ' ms';
 for (const list of document.querySelectorAll('.promises')) {
-  const tests = list.parentElement.querySelector('details').textContent;
+  const tests = list.parentElement.querySelector('details').textContent; // the first are the tests
   said.forEach((name, i) => {
     if (!tests.includes(name + '(void)')) return;
     const item = document.createElement('li');

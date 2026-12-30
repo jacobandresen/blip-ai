@@ -89,6 +89,8 @@ summary { margin: 0 0 .75rem; font-weight: 600; cursor: pointer; }
 <a href="#start">Start here</a>
 <a href="#dice">Dice</a>
 <a href="#map">Finding the way</a>
+<a href="#floors">Floors and leaps</a>
+<a href="#trap">Setting a trap</a>
 <a href="#aim">Taking aim</a>
 <a href="#steer">Steering clear</a>
 <a href="#plan">Planning ahead</a>
@@ -109,6 +111,8 @@ summary { margin: 0 0 .75rem; font-weight: 600; cursor: pointer; }
 <tr><th scope="col">You want</th><th scope="col">Use</th></tr>
 <tr><td>luck that can be repeated</td><td><a href="#dice"><code>ai_dice</code></a></td></tr>
 <tr><td>monsters that find you, or run from you</td><td><a href="#map"><code>ai_map</code></a></td></tr>
+<tr><td>monsters that walk, jump and leap after you</td><td><a href="#floors"><code>ai_floor</code></a></td></tr>
+<tr><td>monsters that cut you off, together</td><td><a href="#trap"><code>ai_out</code>, <code>ai_share</code></a></td></tr>
 <tr><td>something that shoots at you</td><td><a href="#aim"><code>ai_way</code></a></td></tr>
 <tr><td>a driver who gets round what is in the way</td><td><a href="#steer"><code>ai_steer</code></a></td></tr>
 <tr><td>someone who can play the game</td><td><a href="#plan"><code>ai_plan</code></a></td></tr>
@@ -149,6 +153,7 @@ summary { margin: 0 0 .75rem; font-weight: 600; cursor: pointer; }
 <p class="lead">One map of distances serves any number of hunters. Each looks only at the cells beside it.</p>
 <p>The map is worked out from the goal outward: its neighbours are one step away, theirs are two, and so on round every wall. After that a hunter steps to any neighbour with a smaller number, and is always on a shortest way. Someone who flees steps to a larger one.</p>
 <p>Search from the goal when many are after the same thing; the cost is one search, however many hunters there are. A slow machine need not do it at once: <code>ai_map_flood</code> does as many cells as it is told and goes on from there next time.</p>
+<p>A way can be shut in one direction only: a door that falls to behind you, a ledge that one drops from and does not climb.</p>
 <p>Someone who flees and only looks one step ahead runs into corners. That is a weakness, and for a game often the right one.</p>
 <h3>Interface</h3>
 <pre data-code="src/ai.h # ways"></pre>
@@ -162,13 +167,68 @@ summary { margin: 0 0 .75rem; font-weight: 600; cursor: pointer; }
 </details>
 <div class="scroll"><table>
 <tr><th scope="row">Memory</th><td>4 bytes a cell</td></tr>
-<tr><th scope="row">On a C64</th><td>640 cycles a cell for the map, 2,200 a look for each hunter</td></tr>
+<tr><th scope="row">On a C64</th><td>420 cycles a cell for the map, 2,200 a look for each hunter</td></tr>
 </table></div>
 <h3>Read more</h3>
 <ul>
 <li><a href="https://jeffe.cs.illinois.edu/teaching/algorithms/">Erickson: Algorithms</a>, a free textbook. Chapter 8, “Unweighted Graphs: Breadth-First Search”, proves that the numbers are right.</li>
 <li><a href="https://www.redblobgames.com/pathfinding/tower-defense/">Red Blob Games: Flow field pathfinding</a>, the same idea with diagrams to play with.</li>
 <li><a href="https://www.redblobgames.com/pathfinding/a-star/introduction.html">Red Blob Games: Introduction to A*</a>, for one hunter on a large map, or ground that is slow to cross.</li>
+</ul>
+</section>
+
+<section id="floors">
+<h2>Floors and leaps</h2>
+<p class="lead">A room seen from the side becomes a map like any other: a floor is walked along, jumped up through, and leapt from.</p>
+<p>Make a cell of each column of each floor, with the air over it. Say what is there: a floor, a trapdoor, a slope, or nothing. <code>ai_floors</code> then works out, once for each room, which ways are open. In the air the only way is down, but for where a leap carries: over a gap, or up past the end of a floor and over on to it.</p>
+<p>From then on it is the map of the last chapter, and one still serves every hunter. Each asks <code>ai_floor_to</code> not only where to go but how: walk, leap from the edge, or climb. How high and how far a leap goes is the game’s own affair, and worth trying in every room: put a hunter on every floor, and see whether all of them arrive.</p>
+<p>Two things a map of cells cannot know. A slope and the floor below it may share a cell, so tell it whether one gets past. And someone in the middle of a leap should finish it before looking at the map again.</p>
+<h3>Interface</h3>
+<pre data-code="src/ai.h # floors"></pre>
+<h3>What it promises</h3>
+<ul class="promises"></ul>
+<details><summary>The tests</summary>
+<pre data-code="test/test.c # floors"></pre>
+</details>
+<details><summary>How it works, line by line</summary>
+<pre data-code="src/ai_floor.c"></pre>
+</details>
+<div class="scroll"><table>
+<tr><th scope="row">Memory</th><td>none but the map’s</td></tr>
+<tr><th scope="row">On a C64</th><td>a third of a second for a room of five floors, once. 3,500 cycles a look for each hunter</td></tr>
+</table></div>
+<h3>Read more</h3>
+<ul>
+<li><a href="https://pacman.holenet.info">Pittman: The Pac-Man Dossier</a>, chapter 4, on what four hunters in a maze do with far less than this: one looks at where you will be, and one at where another hunter is.</li>
+<li><a href="https://code.tutsplus.com/series/how-to-adapt-a-pathfinding-to-a-2d-grid-based-platformer--cms-882">Branicki: How to Adapt A* Pathfinding to a 2D Grid-Based Platformer</a>, the other way to do it: the search itself counts how high each jump is. Better for one hunter who jumps in many ways.</li>
+</ul>
+</section>
+
+<section id="trap">
+<h2>Setting a trap</h2>
+<p class="lead">One hunter who follows you is outrun. Three who stand at the three ways out are a plan.</p>
+<p><code>ai_out</code> follows a way out of where the prey is, round corners too, to the place to wait at it. Far enough off, and the prey is on its way there before it sees who is waiting. A way that comes to nothing is no way out, so the number of places also says whether the trap can be shut at all.</p>
+<p><code>ai_share</code> gives each place its hunter. A trap shuts when the last one is there, so that is what it makes small, not the sum of the walking.</p>
+<p>What makes it a game is that the player can tell. Let the hunters whisper before they go, go on tiptoe, and wait for each other before they close in; and leave out a way when they should be easy to beat. A lure is the same trap round another place: one of them runs there, when the prey comes after it.</p>
+<h3>Interface</h3>
+<pre data-code="src/ai.h # traps"></pre>
+<h3>What it promises</h3>
+<ul class="promises"></ul>
+<details><summary>The tests</summary>
+<pre data-code="test/test.c # traps"></pre>
+</details>
+<details><summary>How it works, line by line</summary>
+<pre data-code="src/ai_trap.c"></pre>
+</details>
+<div class="scroll"><table>
+<tr><th scope="row">Memory</th><td>1 byte for each hunter and place</td></tr>
+<tr><th scope="row">On a C64</th><td>5,000 cycles for a way out of five steps, 16,000 to share three places among four</td></tr>
+<tr><th scope="row">How good</th><td>With three places and five hunters it found the best there is nine times in ten, and was a third of a step late on average</td></tr>
+</table></div>
+<h3>Read more</h3>
+<ul>
+<li><a href="http://www.gameaipro.com/GameAIProOnlineEdition2021/GameAIProOnlineEdition2021_Chapter12_Squad_Coordination_in_Days_Gone.pdf">Karlsson: Squad Coordination in Days Gone</a>, Game AI Pro 2021, chapter 12 (free PDF), on enemies who work together so that one can see it.</li>
+<li><a href="https://www.opt.math.tugraz.at/~cela/papers/lap_bericht.pdf">Burkard &amp; Çela: Linear Assignment Problems and Extensions</a> (free PDF), section 5, on sharing out so that the last is early, and how to find the best every time.</li>
 </ul>
 </section>
 
@@ -316,9 +376,9 @@ summary { margin: 0 0 .75rem; font-weight: 600; cursor: pointer; }
 <section id="game">
 <h2>Into your game</h2>
 <p class="lead">Take a release: a folder of C with nothing to install. Every game has the same files, unaltered.</p>
-<pre>git archive v1.1.0:src | tar -xm -C mygame/ai   <i>in a checkout of blip-ai</i></pre>
+<pre>git archive v2.0.0:src | tar -xm -C mygame/ai   <i>in a checkout of blip-ai</i></pre>
 <p>Compile the parts you call; <code>plan</code>, <code>learn</code> and <code>tune</code> want <code>dice</code>. To change something, change it here and take the next release. A game has it unaltered when git gives both folders the same name:</p>
-<pre>git rev-parse v1.1.0:src         <i>in blip-ai</i>
+<pre>git rev-parse v2.0.0:src         <i>in blip-ai</i>
 git rev-parse HEAD:ai            <i>in the game, for its folder</i></pre>
 <h3>On the C64, with cc65</h3>
 <pre>cl65 -t c64 -Oirs -Cl -o mygame.prg main.c ai/ai_map.c</pre>

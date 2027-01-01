@@ -83,5 +83,20 @@ void ai_share(const ai_byte *off, ai_byte places, ai_byte hunters, ai_byte *who)
                    from(row, hunters, h), from(other, hunters, k)))
           who[p] = k, who[q] = h, traded = 1;
       }
+    /* A free hunter can step into place `p` while `who[p]` takes `q` (a 2-step chain),
+     * shortening the bottleneck when there are more hunters than places. */
+    for (h = 0; h < hunters; ++h) {
+      if (taken(who, places, h)) continue;
+      for (p = 0, row = off; p < places && !taken(who, places, h); ++p, row += hunters)
+        for (q = 0, other = off; q < places; ++q, other += hunters) {
+          if (p == q) continue;
+          k = who[p];
+          if (better(row[h], from(other, hunters, k),
+                     from(row, hunters, k), from(other, hunters, who[q]))) {
+            who[q] = k, who[p] = h, traded = 1;
+            break;
+          }
+        }
+    }
   } while (traded);
 }

@@ -1,4 +1,4 @@
-/* blip-ai 2.0.0 (MIT) - thinking for small games, in C that a C64 can run (cc65).
+/* blip-ai 2.1.0 (MIT) - thinking for small games, in C that a C64 can run (cc65).
  *
  * This file is the whole interface. Each .c file explains how its part works,
  * index.html what it is good for, and test/test.c shows what it promises.
@@ -72,6 +72,10 @@ void ai_map_goal(AiMap *m, ai_word cell);
  * the map is done. A slow machine does a few each frame: what is there already is
  * right. */
 ai_byte ai_map_flood(AiMap *m, ai_word cells);
+
+/* Like ai_map_flood, but stops expanding beyond `limit` steps from the goals (0 to
+ * AI_FAR - 1): cells farther than `limit` stay AI_FAR. Returns 1 when done. */
+ai_byte ai_map_limit(AiMap *m, ai_word cells, ai_byte limit);
 
 /* The cell beside `cell`, for AI_UP to AI_LEFT. */
 ai_word ai_beside(const AiMap *m, ai_word cell, ai_byte way);
@@ -158,6 +162,9 @@ void ai_share(const ai_byte *off, ai_byte places, ai_byte hunters, ai_byte *who)
 
 /* The way to something `dx` to the right and `dy` down (less than 0: left and up). */
 ai_byte ai_way(ai_int dx, ai_int dy);
+
+/* Turns `from` toward `to` by at most `step` (256ths of a turn), the short way round. */
+ai_byte ai_turn(ai_byte from, ai_byte to, ai_byte step);
 
 /* ── steering: clear of trouble, and still toward something ── */
 

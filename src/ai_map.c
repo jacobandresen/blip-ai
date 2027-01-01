@@ -45,7 +45,7 @@ void ai_map_goal(AiMap *m, ai_word cell) {
  *
  * `at` goes round the cell as a pointer, up, left, right and down, where indexes would
  * be plainer: a 6502 does it in half the time. */
-ai_byte ai_map_flood(AiMap *m, ai_word cells) {
+ai_byte ai_map_limit(AiMap *m, ai_word cells, ai_byte limit) {
   register ai_byte *at;
   register ai_word *end = m->end;
   ai_word *next = m->next, left = cells, cell;
@@ -58,8 +58,9 @@ ai_byte ai_map_flood(AiMap *m, ai_word cells) {
   }
   while (next != end && left--) {
     at = base + *next++;
-    steps = *at + 1;
-    if (steps == AI_FAR) continue; /* a byte counts no farther */
+    steps = *at;
+    if (steps >= limit) continue; /* a byte counts no farther, or caller's limit reached */
+    ++steps;
     at -= wide;
     REACH(AI_DOWN)
     at += wide - 1;
@@ -74,6 +75,10 @@ ai_byte ai_map_flood(AiMap *m, ai_word cells) {
   return next == end;
 }
 
+ai_byte ai_map_flood(AiMap *m, ai_word cells) {
+  return ai_map_limit(m, cells, AI_FAR - 1);
+}
+
 ai_word ai_beside(const AiMap *m, ai_word cell, ai_byte way) {
   if (way == AI_UP) return cell - m->wide;
   if (way == AI_DOWN) return cell + m->wide;
@@ -84,10 +89,14 @@ ai_word ai_beside(const AiMap *m, ai_word cell, ai_byte way) {
  * there is not shut. AI_FAR and AI_WALL are the largest there are, so they are never
  * chosen. */
 ai_byte ai_map_to(const AiMap *m, ai_word cell) {
-  ai_byte way, steps, least = m->steps[cell], best = AI_STAY;
-  for (way = AI_UP; way <= AI_LEFT; ++way) {
-    steps = m->steps[ai_beside(m, cell, way)];
-    if (steps < least && !(m->walls[cell] & AI_SHUT(way))) least = steps, best = way;
+  const ai_byte *at = m->steps + cell;
+  ai_byte shut = m->walls[cell], way, steps, least = *at, best = AI_STAY;
+  ai_int d[4];
+  d[0] = -(ai_int)m->wide, d[1] = 1, d[2] = (ai_int)m->wide, d[3] = -1;
+  for (way = 0; way < 4; ++way) {
+    if (shut & (2 << way)) continue;
+    steps = at[d[way]];
+    if (steps < least) least = steps, best = way + 1;
   }
   return best;
 }
@@ -95,11 +104,14 @@ ai_byte ai_map_to(const AiMap *m, ai_word cell) {
 /* Uphill: the largest number beside it, if that is larger than its own. Here AI_FAR and
  * AI_WALL have to be left out. */
 ai_byte ai_map_from(const AiMap *m, ai_word cell) {
-  ai_byte way, steps, most = m->steps[cell], best = AI_STAY;
-  for (way = AI_UP; way <= AI_LEFT; ++way) {
-    steps = m->steps[ai_beside(m, cell, way)];
-    if (steps < AI_FAR && steps > most && !(m->walls[cell] & AI_SHUT(way)))
-      most = steps, best = way;
+  const ai_byte *at = m->steps + cell;
+  ai_byte shut = m->walls[cell], way, steps, most = *at, best = AI_STAY;
+  ai_int d[4];
+  d[0] = -(ai_int)m->wide, d[1] = 1, d[2] = (ai_int)m->wide, d[3] = -1;
+  for (way = 0; way < 4; ++way) {
+    if (shut & (2 << way)) continue;
+    steps = at[d[way]];
+    if (steps < AI_FAR && steps > most) most = steps, best = way + 1;
   }
   return best;
 }

@@ -38,9 +38,9 @@ static ai_word root(unsigned long x) {
   return r;
 }
 
-static void copy(ai_byte *to, const ai_byte *from) {
+static void copy(ai_byte *to, const ai_byte *from, ai_byte dims) {
   ai_byte a;
-  for (a = 0; a < AI_DIMS; ++a) to[a] = from[a];
+  for (a = 0; a < dims; ++a) to[a] = from[a];
 }
 
 /* What is known of the value of number `a` in setting `v`, or of the values of `a` and
@@ -83,14 +83,14 @@ static long promise(const AiTune *t, const ai_byte *v, ai_word curious) {
 static long look_around(AiTune *t, ai_word curious) {
   ai_byte from[AI_DIMS], to[AI_DIMS], i, a, one;
   long is, most = -1;
-  copy(from, t->now);
+  copy(from, t->now, t->dims);
   for (i = 0; i < NEAR; ++i) {
-    copy(to, from);
+    copy(to, from, t->dims);
     one = ai_dice(&t->seed, t->dims);
     for (a = 0; a < t->dims; ++a)
       if (a == one || !ai_dice(&t->seed, t->dims)) to[a] = ai_dice(&t->seed, t->sizes[a]);
     is = promise(t, to, curious);
-    if (is > most) most = is, copy(t->now, to);
+    if (is > most) most = is, copy(t->now, to, t->dims);
   }
   return most;
 }
@@ -131,8 +131,8 @@ void ai_tune_best(AiTune *t) {
   long is, most = -1;
   for (i = 0; i < NEAR; ++i) {
     is = look_around(t, 0);
-    if (is > most) most = is, copy(best, t->now);
+    if (is > most) most = is, copy(best, t->now, t->dims);
   }
-  copy(t->now, best);
+  copy(t->now, best, t->dims);
 }
 #undef NEAR

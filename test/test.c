@@ -107,6 +107,13 @@ static void a_slow_machine_works_a_map_out_a_few_cells_at_a_time(void) {
   for (i = 0; i < WIDE * HIGH; ++i) CHECK(whole[i] == steps[i]);
 }
 
+static void a_map_can_stop_at_a_distance(void) {
+  draw_the_map();
+  ai_map_goal(&map, find('G'));
+  CHECK(ai_map_limit(&map, map.cells, 3));
+  CHECK(steps[find('G') + 3] == 3 && steps[find('G') + 4] == AI_FAR);
+}
+
 /* A corridor of 300 cells: a byte counts to 253, and the rest is as good as no way. */
 static void farther_than_a_byte_can_count_is_no_way(void) {
   static ai_byte round[3 * 302], away[3 * 302];
@@ -301,6 +308,15 @@ static void the_places_are_shared_so_that_the_last_one_is_there_soon(void) {
   CHECK(who[0] == 1 && who[1] == 0); /* as late, but with less walking */
 }
 
+static void a_free_hunter_steps_in_when_it_shortens_the_wait(void) {
+  /* Place 0 takes hunter 0 (1), place 1 takes hunter 1 (3); hunter 2 is free, takes
+   * place 0 (2) and frees hunter 0 for place 1 (2): wait drops from 3 to 2. */
+  static const ai_byte off[] = {1, 10, 2, /**/ 2, 3, 99};
+  ai_byte who[2];
+  ai_share(off, 2, 3, who);
+  CHECK(who[0] == 2 && who[1] == 0);
+}
+
 static void a_place_nobody_can_get_to_is_left_and_so_is_one_too_many(void) {
   static const ai_byte cut_off[] = {AI_FAR, AI_FAR, /**/ 3, 4};
   static const ai_byte few[] = {6, /**/ 2};
@@ -325,6 +341,13 @@ static void the_way_to_something_goes_round_like_a_clock_from_the_right(void) {
     last = way, way = ai_way(200 - i, i);
     CHECK(way >= last && way <= last + 2);
   }
+}
+
+static void turning_takes_the_short_way_round_and_stops_at_the_target(void) {
+  CHECK(ai_turn(10, 30, 8) == 18 && ai_turn(10, 15, 8) == 15);
+  CHECK(ai_turn(250, 10, 8) == 2 && ai_turn(250, 2, 12) == 2);
+  CHECK(ai_turn(10, 250, 8) == 2 && ai_turn(5, 252, 12) == 252);
+  CHECK(ai_turn(64, 64, 5) == 64);
 }
 
 /* ── steering ── */
@@ -513,6 +536,7 @@ int main(void) {
   PROMISE(whoever_flees_goes_uphill_and_never_into_a_wall);
   PROMISE(with_two_goals_everyone_finds_the_nearer);
   PROMISE(a_slow_machine_works_a_map_out_a_few_cells_at_a_time);
+  PROMISE(a_map_can_stop_at_a_distance);
   PROMISE(farther_than_a_byte_can_count_is_no_way);
   PROMISE(a_floor_that_is_jumped_up_through_is_not_fallen_down_through);
   PROMISE(out_of_a_cell_that_is_shut_all_round_there_is_no_way);
@@ -523,8 +547,10 @@ int main(void) {
   PROMISE(no_leap_gets_past_a_slope_that_rises_there);
   PROMISE(a_way_out_is_followed_round_the_corner_and_a_dead_end_is_none);
   PROMISE(the_places_are_shared_so_that_the_last_one_is_there_soon);
+  PROMISE(a_free_hunter_steps_in_when_it_shortens_the_wait);
   PROMISE(a_place_nobody_can_get_to_is_left_and_so_is_one_too_many);
   PROMISE(the_way_to_something_goes_round_like_a_clock_from_the_right);
+  PROMISE(turning_takes_the_short_way_round_and_stops_at_the_target);
   PROMISE(it_goes_where_it_wants_when_that_is_clear_enough);
   PROMISE(between_two_ways_as_near_it_takes_the_clearer);
   PROMISE(with_no_way_clear_enough_it_takes_the_clearest);

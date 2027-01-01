@@ -152,7 +152,7 @@ summary { margin: 0 0 .75rem; font-weight: 600; cursor: pointer; }
 <h2>Finding the way</h2>
 <p class="lead">One map of distances serves any number of hunters. Each looks only at the cells beside it.</p>
 <p>The map is worked out from the goal outward: its neighbours are one step away, theirs are two, and so on round every wall. After that a hunter steps to any neighbour with a smaller number, and is always on a shortest way. Someone who flees steps to a larger one.</p>
-<p>Search from the goal when many are after the same thing; the cost is one search, however many hunters there are. A slow machine need not do it at once: <code>ai_map_flood</code> does as many cells as it is told and goes on from there next time.</p>
+<p>Search from the goal when many are after the same thing; the cost is one search, however many hunters there are. A slow machine need not do it at once: <code>ai_map_flood</code> does as many cells as it is told and goes on from there next time, and <code>ai_map_limit</code> stops expanding once a distance is reached, so a local search never floods the whole map.</p>
 <p>A way can be shut in one direction only: a door that falls to behind you, a ledge that one drops from and does not climb.</p>
 <p>Someone who flees and only looks one step ahead runs into corners. That is a weakness, and for a game often the right one.</p>
 <h3>Interface</h3>
@@ -208,7 +208,7 @@ summary { margin: 0 0 .75rem; font-weight: 600; cursor: pointer; }
 <h2>Setting a trap</h2>
 <p class="lead">One hunter who follows you is outrun. Three who stand at the three ways out are a plan.</p>
 <p><code>ai_out</code> follows a way out of where the prey is, round corners too, to the place to wait at it. Far enough off, and the prey is on its way there before it sees who is waiting. A way that comes to nothing is no way out, so the number of places also says whether the trap can be shut at all.</p>
-<p><code>ai_share</code> gives each place its hunter. A trap shuts when the last one is there, so that is what it makes small, not the sum of the walking.</p>
+<p><code>ai_share</code> gives each place its hunter. A trap shuts when the last one is there, so that is what it makes small, not the sum of the walking. When there are more hunters than places, a free hunter can also step into a place to free its holder for another, shortening the wait further.</p>
 <p>What makes it a game is that the player can tell. Let the hunters whisper before they go, go on tiptoe, and wait for each other before they close in; and leave out a way when they should be easy to beat. A lure is the same trap round another place: one of them runs there, when the prey comes after it.</p>
 <h3>Interface</h3>
 <pre data-code="src/ai.h # traps"></pre>
@@ -235,7 +235,7 @@ summary { margin: 0 0 .75rem; font-weight: 600; cursor: pointer; }
 <section id="aim">
 <h2>Taking aim</h2>
 <p class="lead">Ways as one byte: a turn is 256, so going round needs no care at all.</p>
-<p>A way is 0 to the right, 64 down, 128 to the left and 192 up. Add to it and it wraps by itself: 250 and 10 is 4. <code>ai_way</code> gives the way to something, from how far to the right and how far down it is.</p>
+<p>A way is 0 to the right, 64 down, 128 to the left and 192 up. Add to it and it wraps by itself: 250 and 10 is 4. <code>ai_way</code> gives the way to something, from how far to the right and how far down it is, and <code>ai_turn</code> turns a heading toward it the short way round by at most a step.</p>
 <p>Whoever aims perfectly is no fun. Add a few steps of chance to the way, or let it aim at where you were a moment ago, and the player has something to use.</p>
 <h3>Interface</h3>
 <pre data-code="src/ai.h # aiming"></pre>

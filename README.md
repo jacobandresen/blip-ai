@@ -9,7 +9,7 @@ its own, and the same answers on every machine.
 | `ai_map` | monsters that find you round every wall, or run from you |
 | `ai_floor` | monsters that walk, jump and leap after you, in a room seen from the side |
 | `ai_out`, `ai_share` | monsters that cut you off, together |
-| `ai_way` | something that shoots at you |
+| `ai_way`, `ai_turn` | something that shoots or steers toward you |
 | `ai_steer` | a driver who gets round what is in the way |
 | `ai_plan` | someone who can play a game it knows nothing about |
 | `ai_draw`, `ai_notice`, `ai_learn`, `ai_pick` | an opponent with a style of its own, who gets to know you |
@@ -23,7 +23,7 @@ promises, tested as you open it. [`src/ai.h`](src/ai.h) is the whole interface.
 A release is a tag, named by the version in `src/ai.h`, and what a game takes is the tag's `src/`, whole and unaltered, in a folder of its own:
 
 ```sh
-git archive v2.0.0:src | tar -xm -C mygame/ai
+git archive v2.1.0:src | tar -xm -C mygame/ai
 ```
 
 The first number changes when a game must change with it. Only what runs on a C64 belongs here, and nothing here knows who uses it.

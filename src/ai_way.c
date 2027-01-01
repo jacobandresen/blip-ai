@@ -35,3 +35,9 @@ ai_byte ai_way(ai_int dx, ai_int dy) {
   if (dx < 0) way = 128 - way;
   return dy < 0 ? (ai_byte)(0 - way) : way;
 }
+
+ai_byte ai_turn(ai_byte from, ai_byte to, ai_byte step) {
+  ai_byte diff = (ai_byte)(to - from);
+  if (diff <= 128) return diff <= step ? to : (ai_byte)(from + step);
+  return (ai_byte)(0 - diff) <= step ? to : (ai_byte)(from - step);
+}
